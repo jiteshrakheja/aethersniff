@@ -1,0 +1,677 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Fira+Code:wght@400;500&display=swap');
+
+/* --- CSS Variables & Design Tokens --- */
+:root {
+  --bg-primary: #0a0b0d;
+  --bg-secondary: #12141c;
+  --bg-panel: rgba(22, 26, 38, 0.65);
+  --bg-hover: rgba(255, 255, 255, 0.05);
+  
+  --border-color: rgba(255, 255, 255, 0.07);
+  --border-hover: rgba(255, 255, 255, 0.15);
+  
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  
+  --primary: #00e5ff;
+  --primary-glow: rgba(0, 229, 255, 0.3);
+  
+  /* Protocol Colors */
+  --color-tcp: #00e5ff;
+  --color-udp: #ff9100;
+  --color-icmp: #ff4081;
+  --color-dns: #b200ff;
+  --color-http: #00e676;
+  --color-arp: #ffea00;
+  --color-raw: #94a3b8;
+}
+
+/* --- Base Styles --- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Outfit', sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  overflow: hidden;
+  height: 100vh;
+}
+
+/* --- App Layout --- */
+.app-container {
+  display: grid;
+  grid-template-rows: 60px 1fr;
+  height: 100vh;
+}
+
+/* --- Header Section --- */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 24px;
+  background-color: var(--bg-secondary);
+  border-bottom: 1px solid var(--border-color);
+  z-index: 10;
+}
+
+.logo-section {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-icon {
+  font-size: 24px;
+  background: linear-gradient(135deg, var(--primary), #b200ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: pulse-glow 2s infinite alternate;
+}
+
+.logo-section h1 {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.logo-section span {
+  font-size: 10px;
+  background-color: rgba(0, 229, 255, 0.15);
+  color: var(--primary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  margin-left: 5px;
+}
+
+/* --- Nav Tabs --- */
+.nav-tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tab-btn {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--text-secondary);
+  padding: 8px 16px;
+  border-radius: 6px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tab-btn:hover {
+  color: var(--text-primary);
+  background-color: var(--bg-hover);
+}
+
+.tab-btn.active {
+  color: var(--primary);
+  background-color: rgba(0, 229, 255, 0.08);
+  border-color: rgba(0, 229, 255, 0.25);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.1);
+}
+
+.system-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #ef4444; /* default offline */
+  transition: background-color 0.3s ease;
+}
+
+.status-dot.active {
+  background-color: var(--color-http);
+  box-shadow: 0 0 8px var(--color-http);
+}
+
+/* --- Main Layout Views --- */
+main {
+  position: relative;
+  height: calc(100vh - 60px);
+}
+
+.view-panel {
+  display: none;
+  height: 100%;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.view-panel.active {
+  display: block;
+}
+
+/* --- Dashboard / Sniffer Layout --- */
+.dashboard-grid {
+  display: grid;
+  grid-template-rows: 50px 1fr 1fr; /* controls, stream, details */
+  gap: 16px;
+  height: 100%;
+}
+
+.two-column-bottom {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr; /* protocol tree, hex dump */
+  gap: 16px;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* --- Panels (Glassmorphism) --- */
+.panel {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  transition: border-color 0.3s ease;
+}
+
+.panel:hover {
+  border-color: var(--border-hover);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border-color);
+  background-color: rgba(18, 20, 28, 0.4);
+}
+
+.panel-header h3 {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel-body {
+  padding: 16px;
+  flex: 1;
+  overflow-y: auto;
+}
+
+/* --- Sniffer Controls --- */
+.controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+}
+
+.btn-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  color: var(--text-primary);
+  padding: 8px 16px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.btn:hover {
+  background-color: var(--bg-hover);
+  border-color: var(--border-hover);
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: #000000;
+  border: none;
+  font-weight: 600;
+}
+
+.btn-primary:hover {
+  background-color: #00b8cc;
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.4);
+}
+
+.btn-danger {
+  background-color: #ef4444;
+  color: #ffffff;
+  border: none;
+}
+
+.btn-danger:hover {
+  background-color: #dc2626;
+  box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+}
+
+.search-input {
+  background-color: rgba(10, 11, 13, 0.5);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  width: 250px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 8px rgba(0, 229, 255, 0.2);
+}
+
+.filter-pills {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.filter-checkbox {
+  display: none;
+}
+
+.filter-label {
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+}
+
+.filter-label:hover {
+  border-color: var(--border-hover);
+  color: var(--text-primary);
+}
+
+/* Connect labels to protocol colors when checked */
+#filter-tcp:checked + .label-tcp { color: #000; background-color: var(--color-tcp); border-color: var(--color-tcp); }
+#filter-udp:checked + .label-udp { color: #000; background-color: var(--color-udp); border-color: var(--color-udp); }
+#filter-icmp:checked + .label-icmp { color: #fff; background-color: var(--color-icmp); border-color: var(--color-icmp); }
+#filter-dns:checked + .label-dns { color: #fff; background-color: var(--color-dns); border-color: var(--color-dns); }
+#filter-http:checked + .label-http { color: #000; background-color: var(--color-http); border-color: var(--color-http); }
+#filter-arp:checked + .label-arp { color: #000; background-color: var(--color-arp); border-color: var(--color-arp); }
+
+/* --- Table Stream Layout --- */
+.table-container {
+  flex: 1;
+  overflow-y: auto;
+  position: relative;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th {
+  background-color: rgba(18, 20, 28, 0.8);
+  position: sticky;
+  top: 0;
+  padding: 10px 14px;
+  font-size: 11px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-color);
+  z-index: 1;
+}
+
+td {
+  padding: 8px 14px;
+  font-size: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+  font-family: 'Fira Code', monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+tr.packet-row {
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+tr.packet-row:hover {
+  background-color: var(--bg-hover) !important;
+}
+
+tr.packet-row.selected {
+  background-color: rgba(0, 229, 255, 0.12) !important;
+  outline: 1px solid rgba(0, 229, 255, 0.4);
+}
+
+/* Protocol tag display styling */
+.proto-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  text-align: center;
+  width: 50px;
+}
+
+.proto-tag.TCP { background-color: rgba(0, 229, 255, 0.15); color: var(--color-tcp); border: 1px solid rgba(0, 229, 255, 0.3); }
+.proto-tag.UDP { background-color: rgba(255, 145, 0, 0.15); color: var(--color-udp); border: 1px solid rgba(255, 145, 0, 0.3); }
+.proto-tag.ICMP { background-color: rgba(255, 64, 129, 0.15); color: var(--color-icmp); border: 1px solid rgba(255, 64, 129, 0.3); }
+.proto-tag.DNS { background-color: rgba(178, 0, 255, 0.15); color: var(--color-dns); border: 1px solid rgba(178, 0, 255, 0.3); }
+.proto-tag.HTTP { background-color: rgba(0, 230, 118, 0.15); color: var(--color-http); border: 1px solid rgba(0, 230, 118, 0.3); }
+.proto-tag.ARP { background-color: rgba(255, 234, 0, 0.15); color: var(--color-arp); border: 1px solid rgba(255, 234, 0, 0.3); }
+.proto-tag.Unknown { background-color: rgba(148, 163, 184, 0.15); color: var(--color-raw); }
+
+/* --- Collapsible Protocol Tree --- */
+.protocol-tree-container {
+  overflow-y: auto;
+  height: 100%;
+}
+
+.tree-node {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.tree-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 500;
+  font-size: 13px;
+  background-color: rgba(255, 255, 255, 0.01);
+  user-select: none;
+}
+
+.tree-header:hover {
+  background-color: var(--bg-hover);
+}
+
+.tree-header .arrow {
+  font-size: 9px;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.tree-node.expanded .tree-header .arrow {
+  transform: rotate(90deg);
+}
+
+.tree-content {
+  display: none;
+  padding: 6px 14px 10px 30px;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.tree-node.expanded .tree-content {
+  display: block;
+}
+
+.field-line {
+  display: flex;
+  padding: 4px 0;
+  font-size: 12px;
+  font-family: 'Fira Code', monospace;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background-color 0.1s ease;
+}
+
+.field-line:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* Field highlight states mapping */
+.field-line.highlight-active {
+  background-color: rgba(0, 229, 255, 0.15);
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+.field-label {
+  color: var(--text-secondary);
+  width: 180px;
+  flex-shrink: 0;
+}
+
+.field-val {
+  color: #fff;
+}
+
+/* --- Hex Dump View --- */
+.hex-dump-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.hex-viewport {
+  flex: 1;
+  font-family: 'Fira Code', monospace;
+  font-size: 12px;
+  line-height: 19px;
+  overflow-y: auto;
+  padding: 14px;
+  background-color: rgba(0, 0, 0, 0.2);
+  user-select: none;
+}
+
+.hex-row {
+  display: flex;
+  gap: 16px;
+  color: var(--text-muted);
+}
+
+.hex-offset {
+  color: var(--text-muted);
+  width: 50px;
+  flex-shrink: 0;
+}
+
+.hex-bytes {
+  display: flex;
+  gap: 6px;
+  width: 320px;
+  flex-shrink: 0;
+}
+
+.hex-ascii {
+  display: flex;
+  color: var(--text-secondary);
+}
+
+.hex-byte, .hex-char {
+  cursor: default;
+  border-radius: 2px;
+  transition: background-color 0.1s ease;
+}
+
+/* Highlighting exact matched ranges */
+.hex-byte.highlight, .hex-char.highlight {
+  background-color: rgba(0, 229, 255, 0.35);
+  color: #ffffff;
+  font-weight: 500;
+  box-shadow: 0 0 4px rgba(0, 229, 255, 0.5);
+}
+
+/* --- Analytics Center View --- */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 240px 240px;
+  gap: 20px;
+}
+
+.chart-card {
+  height: 100%;
+}
+
+.chart-canvas {
+  width: 100%;
+  height: 180px;
+}
+
+/* --- Study Guide & Constructor Split --- */
+.split-view-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  height: 100%;
+}
+
+/* Constructor Form */
+.constructor-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+select, input[type="text"] {
+  background-color: rgba(10, 11, 13, 0.6);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+select:focus, input[type="text"]:focus {
+  border-color: var(--primary);
+}
+
+/* Study Guide content styling */
+.guide-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.guide-section h4 {
+  font-size: 14px;
+  color: var(--primary);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-section p {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.visual-map {
+  background-color: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 10px;
+  font-family: 'Fira Code', monospace;
+  font-size: 11px;
+}
+
+.map-layer {
+  display: flex;
+  align-items: center;
+  padding: 6px 10px;
+  margin: 4px 0;
+  border-radius: 4px;
+  border: 1px solid transparent;
+}
+
+.layer-4 { background: rgba(0, 229, 255, 0.08); border-color: rgba(0, 229, 255, 0.2); color: var(--color-tcp); }
+.layer-3 { background: rgba(178, 0, 255, 0.08); border-color: rgba(178, 0, 255, 0.2); color: var(--color-dns); }
+.layer-2 { background: rgba(0, 230, 118, 0.08); border-color: rgba(0, 230, 118, 0.2); color: var(--color-http); }
+
+/* --- Utilities & Custom Scrollbar --- */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.pulse {
+  animation: pulse-glow 2s infinite alternate;
+}
+
+/* Animations */
+@keyframes pulse-glow {
+  0% {
+    text-shadow: 0 0 5px rgba(0, 229, 255, 0.2);
+  }
+  100% {
+    text-shadow: 0 0 15px rgba(0, 229, 255, 0.6);
+  }
+}

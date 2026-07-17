@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Packet Sniffer & Protocol Analyzer Dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Section -->
+    <header>
+      <div class="logo-section">
+        <div class="logo-icon">⚡</div>
+        <h1>AetherSniff</h1>
+        <span>v1.0.0</span>
+      </div>
+
+      <!-- Main Navigation Tabs -->
+      <nav class="nav-tabs">
+        <button class="tab-btn active" data-target="dashboard-view">
+          <span class="btn-icon">📊</span> Sniffer Dashboard
+        </button>
+        <button class="tab-btn" data-target="analytics-view">
+          <span class="btn-icon">📈</span> Analytics Center
+        </button>
+        <button class="tab-btn" data-target="builder-view">
+          <span class="btn-icon">🛠️</span> Packet Builder
+        </button>
+        <button class="tab-btn" data-target="guide-view">
+          <span class="btn-icon">📖</span> Study Guide
+        </button>
+      </nav>
+
+      <!-- System Status indicator -->
+      <div class="system-status">
+        <label for="interface-select">Interface:</label>
+        <select id="interface-select" style="padding: 4px 8px; font-size: 12px; margin-right: 10px;">
+          <option value="eth0">eth0 (Intel Ethernet Connection)</option>
+          <option value="wlan0">wlan0 (Qualcomm Wireless Adapter)</option>
+          <option value="lo">lo (Local Loopback)</option>
+        </select>
+        <div id="status-led" class="status-dot"></div>
+        <span id="status-text">Stopped</span>
+      </div>
+    </header>
+
+    <!-- Main Container Panels -->
+    <main>
+      <!-- VIEW 1: SNIFFER DASHBOARD -->
+      <section id="dashboard-view" class="view-panel active">
+        <div class="dashboard-grid">
+          <!-- Controls Bar -->
+          <div class="panel controls-bar" style="flex-direction: row; border-radius: 8px;">
+            <div class="btn-group">
+              <button id="start-btn" class="btn btn-primary">▶ Start Sniffing</button>
+              <button id="stop-btn" class="btn btn-danger" style="display: none;">⏹ Stop</button>
+              <button id="clear-btn" class="btn">🧹 Clear</button>
+              <div style="display: flex; align-items: center; gap: 8px; margin-left: 10px;">
+                <label for="speed-range" style="font-size: 11px; color: var(--text-secondary);">PPS:</label>
+                <input id="speed-range" type="range" min="1" max="10" value="3" style="width: 80px; accent-color: var(--primary);">
+                <span id="speed-val" style="font-size: 11px; font-family: monospace; width: 25px;">3/s</span>
+              </div>
+            </div>
+
+            <!-- Protocol Filter Checkboxes -->
+            <div class="filter-pills">
+              <input type="checkbox" id="filter-tcp" class="filter-checkbox" checked>
+              <label for="filter-tcp" class="filter-label label-tcp">TCP</label>
+
+              <input type="checkbox" id="filter-udp" class="filter-checkbox" checked>
+              <label for="filter-udp" class="filter-label label-udp">UDP</label>
+
+              <input type="checkbox" id="filter-icmp" class="filter-checkbox" checked>
+              <label for="filter-icmp" class="filter-label label-icmp">ICMP</label>
+
+              <input type="checkbox" id="filter-dns" class="filter-checkbox" checked>
+              <label for="filter-dns" class="filter-label label-dns">DNS</label>
+
+              <input type="checkbox" id="filter-http" class="filter-checkbox" checked>
+              <label for="filter-http" class="filter-label label-http">HTTP</label>
+
+              <input type="checkbox" id="filter-arp" class="filter-checkbox" checked>
+              <label for="filter-arp" class="filter-label label-arp">ARP</label>
+            </div>
+
+            <!-- Export / Import buttons -->
+            <div class="btn-group">
+              <input type="text" id="search-bar" class="search-input" placeholder="🔍 Search IP, port, payload...">
+              <button id="export-btn" class="btn">📥 Export PCAP</button>
+              <button id="import-trigger" class="btn">📤 Import PCAP</button>
+              <input type="file" id="pcap-file-input" style="display: none;" accept=".pcap">
+            </div>
+          </div>
+
+          <!-- Table Packet List Stream -->
+          <div class="panel" style="grid-row: span 1;">
+            <div class="panel-header">
+              <h3>📡 Live Captured Packets</h3>
+              <span id="packet-count-badge" style="font-size: 11px; color: var(--text-secondary); background: rgba(255,255,255,0.05); padding: 2px 8px; border-radius: 20px;">0 packets</span>
+            </div>
+            <div class="table-container">
+              <table id="packet-table">
+                <thead>
+                  <tr>
+                    <th style="width: 60px;">No.</th>
+                    <th style="width: 90px;">Time Offset</th>
+                    <th style="width: 80px;">Protocol</th>
+                    <th style="width: 140px;">Source Address</th>
+                    <th style="width: 140px;">Destination Address</th>
+                    <th style="width: 70px;">Length</th>
+                    <th>Info Details</th>
+                  </tr>
+                </thead>
+                <tbody id="packet-list">
+                  <!-- Dynamically populated rows -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Decoded Protocol Tree & Hex Dump (Side by side) -->
+          <div class="two-column-bottom">
+            <!-- Collapsible Decoded details -->
+            <div class="panel">
+              <div class="panel-header">
+                <h3>🔍 Packet Protocol Details (Decoded)</h3>
+              </div>
+              <div class="panel-body" style="padding: 0;">
+                <div id="tree-container" class="protocol-tree-container">
+                  <div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">
+                    Select a packet from the table above to view structured header decodes.
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Hex Dump view -->
+            <div class="panel">
+              <div class="panel-header">
+                <h3>💾 Hex Dump & ASCII representation</h3>
+              </div>
+              <div class="hex-dump-container">
+                <div id="hex-viewport" class="hex-viewport">
+                  <div style="text-align: center; color: var(--text-muted); padding-top: 40px; font-size: 13px;">
+                    Raw bytes will render in hexadecimal and ASCII. Hover decoded headers to trace field bytes.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ANALYTICS CENTER -->
+      <section id="analytics-view" class="view-panel">
+        <div class="analytics-grid">
+          <!-- KPI Cards -->
+          <div class="panel chart-card" style="grid-column: span 2; grid-row: 1 / 2; height: 100px; display: flex; flex-direction: row; align-items: center; justify-content: space-around; padding: 15px;">
+            <div class="kpi-item" style="text-align: center;">
+              <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase;">Total Captured</div>
+              <div id="kpi-total-packets" style="font-size: 24px; font-weight: 700; color: var(--primary);">0</div>
+            </div>
+            <div class="kpi-item" style="text-align: center;">
+              <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase;">Total Bytes</div>
+              <div id="kpi-total-bytes" style="font-size: 24px; font-weight: 700; color: var(--color-udp);">0 B</div>
+            </div>
+            <div class="kpi-item" style="text-align: center;">
+              <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase;">Current Rate</div>
+              <div id="kpi-rate" style="font-size: 24px; font-weight: 700; color: var(--color-http);">0 pps</div>
+            </div>
+            <div class="kpi-item" style="text-align: center;">
+              <div style="font-size: 10px; color: var(--text-secondary); text-transform: uppercase;">Most Active Protocol</div>
+              <div id="kpi-top-proto" style="font-size: 24px; font-weight: 700; color: var(--color-icmp);">-</div>
+            </div>
+          </div>
+
+          <!-- PPS Line Chart -->
+          <div class="panel chart-card">
+            <div class="panel-header">
+              <h3>Throughput Rate (packets/sec)</h3>
+            </div>
+            <div class="panel-body">
+              <canvas id="pps-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Protocol Pie Chart -->
+          <div class="panel chart-card">
+            <div class="panel-header">
+              <h3>Protocol Distribution</h3>
+            </div>
+            <div class="panel-body">
+              <canvas id="proto-chart"></canvas>
+            </div>
+          </div>
+
+          <!-- Bandwidth Bar Chart -->
+          <div class="panel chart-card" style="grid-column: span 2;">
+            <div class="panel-header">
+              <h3>Top Talkers (Bandwidth by IP)</h3>
+            </div>
+            <div class="panel-body">
+              <canvas id="bar-chart" style="height: 180px;"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: PACKET BUILDER -->
+      <section id="builder-view" class="view-panel">
+        <div class="split-view-container">
+          <!-- Constructor Panel Form -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3>🛠️ Packet Constructor Configuration</h3>
+            </div>
+            <div class="panel-body">
+              <form id="packet-builder-form" class="constructor-form">
+                
+                <!-- Protocol Selection -->
+                <div class="form-group">
+                  <label for="build-proto">Select Transport Protocol</label>
+                  <select id="build-proto">
+                    <option value="TCP">TCP (Transmission Control Protocol)</option>
+                    <option value="UDP">UDP (User Datagram Protocol)</option>
+                    <option value="ICMP">ICMP (Internet Control Message Protocol - Ping)</option>
+                  </select>
+                </div>
+
+                <!-- Layer 2 MACs -->
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="build-src-mac">Source MAC</label>
+                    <input id="build-src-mac" type="text" value="BC:85:56:87:91:AA">
+                  </div>
+                  <div class="form-group">
+                    <label for="build-dst-mac">Destination MAC</label>
+                    <input id="build-dst-mac" type="text" value="00:1A:2B:3C:4D:5E">
+                  </div>
+                </div>
+
+                <!-- Layer 3 IPs -->
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="build-src-ip">Source IP</label>
+                    <input id="build-src-ip" type="text" value="192.168.1.42">
+                  </div>
+                  <div class="form-group">
+                    <label for="build-dst-ip">Destination IP</label>
+                    <input id="build-dst-ip" type="text" value="93.184.216.34">
+                  </div>
+                </div>
+
+                <!-- Layer 4 Fields -->
+                <div id="build-tcp-udp-row" class="form-row">
+                  <div class="form-group">
+                    <label for="build-src-port">Source Port</label>
+                    <input id="build-src-port" type="text" value="51234">
+                  </div>
+                  <div class="form-group">
+                    <label for="build-dst-port">Destination Port</label>
+                    <input id="build-dst-port" type="text" value="80">
+                  </div>
+                </div>
+
+                <div id="build-tcp-flags-group" class="form-group">
+                  <label>TCP Flags</label>
+                  <div style="display:flex; gap: 15px; margin-top: 5px;">
+                    <label style="font-weight:normal;"><input type="checkbox" id="build-flag-syn" checked> SYN</label>
+                    <label style="font-weight:normal;"><input type="checkbox" id="build-flag-ack" checked> ACK</label>
+                    <label style="font-weight:normal;"><input type="checkbox" id="build-flag-psh"> PSH</label>
+                    <label style="font-weight:normal;"><input type="checkbox" id="build-flag-fin"> FIN</label>
+                    <label style="font-weight:normal;"><input type="checkbox" id="build-flag-rst"> RST</label>
+                  </div>
+                </div>
+
+                <div id="build-icmp-row" class="form-row" style="display:none;">
+                  <div class="form-group">
+                    <label for="build-icmp-type">ICMP Type</label>
+                    <select id="build-icmp-type">
+                      <option value="8">8 - Echo Request (Ping)</option>
+                      <option value="0">0 - Echo Reply (Ping)</option>
+                      <option value="3">3 - Destination Unreachable</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="build-icmp-code">ICMP Code</label>
+                    <input id="build-icmp-code" type="text" value="0" readonly>
+                  </div>
+                </div>
+
+                <!-- Layer 7 Payload -->
+                <div class="form-group">
+                  <label for="build-payload">Payload (Text / Data String)</label>
+                  <input id="build-payload" type="text" value="GET / HTTP/1.1\r\nHost: example.com\r\n\r\n" style="font-family: monospace;">
+                </div>
+
+                <button id="inject-btn" type="button" class="btn btn-primary" style="margin-top: 10px; width: 100%; justify-content: center; height: 40px; font-size: 14px;">⚡ Inject Constructed Packet</button>
+              </form>
+            </div>
+          </div>
+
+          <!-- Constructor Live Hex View -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3>🔍 Live Constructed Byte Representation</h3>
+            </div>
+            <div class="panel-body" style="padding:0; display:flex; flex-direction:column; height: 100%;">
+              <div id="builder-hex-viewport" class="hex-viewport" style="flex:1;">
+                <!-- Realtime Hex of created packet -->
+              </div>
+              <div style="background-color: rgba(0,0,0,0.3); padding: 12px 18px; border-top: 1px solid var(--border-color); font-size: 12px; color: var(--text-secondary); line-height: 1.5;">
+                This panel displays the raw bytes of your packet in memory. As you change values on the left, headers are compiled using network byte order (Big-Endian) and the Hex output updates instantly.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: STUDY GUIDE -->
+      <section id="guide-view" class="view-panel">
+        <div class="split-view-container">
+          <!-- OSI Model Overview -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3>📦 The TCP/IP Networking Stack</h3>
+            </div>
+            <div class="panel-body guide-content">
+              <div class="guide-section">
+                <h4>🌐 Understanding Layer Encapsulation</h4>
+                <p>When computer application sends data across a network, it goes through a process called <strong>encapsulation</strong>. At each layer of the networking model, headers are wrapped around the payload. When we capture a packet, we peel back these layers in reverse order.</p>
+              </div>
+
+              <div class="visual-map">
+                <div class="map-layer layer-2">
+                  <strong>Layer 7: Application</strong> (HTTP, DNS, DHCP) - Parsed data payload.
+                </div>
+                <div class="map-layer layer-4">
+                  <strong>Layer 4: Transport</strong> (TCP, UDP) - Source/Destination ports, Sequence numbers, flags.
+                </div>
+                <div class="map-layer layer-3">
+                  <strong>Layer 3: Network</strong> (IPv4, IPv6, ARP) - Source/Destination IP Addresses, TTL.
+                </div>
+                <div class="map-layer layer-2">
+                  <strong>Layer 2: Data Link</strong> (Ethernet II) - Source/Destination physical MAC Addresses, EtherType.
+                </div>
+              </div>
+
+              <div class="guide-section">
+                <h4>🔗 Common Header Structures</h4>
+                <p><strong>1. Ethernet II Frame:</strong> Standard Link Layer. Always contains a 6-byte Destination MAC, 6-byte Source MAC, and a 2-byte EtherType identifying the protocol in Layer 3 (e.g., 0x0800 for IPv4, 0x0806 for ARP).</p>
+                <p><strong>2. IPv4 Header:</strong> Network Layer. Contains version (4), header length, total packet size, Time To Live (TTL - hop count limit), protocol type (6 for TCP, 17 for UDP), and source/dest IP addresses (4 bytes each).</p>
+                <p><strong>3. Transmission Control Protocol (TCP):</strong> Connection-oriented. Uses sequence and acknowledgment numbers to guarantee order and delivery. Flags like <em>SYN</em> (Synchronize) and <em>ACK</em> (Acknowledge) establish connections via the three-way handshake.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Common Protocols details -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3>📝 Protocol Reference & Handshakes</h3>
+            </div>
+            <div class="panel-body guide-content">
+              <div class="guide-section">
+                <h4>🤝 TCP 3-Way Handshake</h4>
+                <p>To establish a reliable TCP connection, clients and servers perform a handshake:</p>
+                <ol style="margin-left: 20px; font-size: 13px; color: var(--text-secondary); line-height: 1.6;">
+                  <li><strong>SYN:</strong> The client sends a packet with the SYN flag set and a random initial Sequence Number (e.g. Seq=X) to request a connection.</li>
+                  <li><strong>SYN-ACK:</strong> The server replies with SYN and ACK flags set, acknowledging the client's packet (Ack=X+1) and sending its own Sequence Number (Seq=Y).</li>
+                  <li><strong>ACK:</strong> The client sends an ACK packet back (Seq=X+1, Ack=Y+1), completing the setup. Data can now flow.</li>
+                </ol>
+              </div>
+              
+              <div class="guide-section">
+                <h4>🔍 What is an ARP Scan?</h4>
+                <p>Before a device can send an IP packet, it must resolve the target IP address to a physical MAC address on the local network. It sends an <strong>ARP Request</strong> to the broadcast MAC (<code>FF:FF:FF:FF:FF:FF</code>) asking "Who has 192.168.1.1?". The device owning that IP responds with an <strong>ARP Reply</strong> containing its MAC address, which is then stored in the sender's ARP cache.</p>
+              </div>
+
+              <div class="guide-section">
+                <h4>🏷️ Domain Name System (DNS)</h4>
+                <p>DNS runs over UDP (Port 53) to quickly translate hostnames (e.g., <code>google.com</code>) into IP addresses. Queries contain questions, and Responses contain records (Type A for IPv4, AAAA for IPv6) linking names to IPs.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Load Scripts -->
+  <script src="packet-parser.js"></script>
+  <script src="packet-simulator.js"></script>
+  <script src="pcap-handler.js"></script>
+  <script src="canvas-charts.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
